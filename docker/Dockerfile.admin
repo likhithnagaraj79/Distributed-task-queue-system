@@ -1,0 +1,15 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY TaskQueue.sln .
+COPY src/TaskQueue.Common/TaskQueue.Common.csproj src/TaskQueue.Common/
+COPY src/TaskQueue.Admin/TaskQueue.Admin.csproj src/TaskQueue.Admin/
+RUN dotnet restore src/TaskQueue.Admin/TaskQueue.Admin.csproj
+COPY src/TaskQueue.Common/ src/TaskQueue.Common/
+COPY src/TaskQueue.Admin/ src/TaskQueue.Admin/
+RUN dotnet publish src/TaskQueue.Admin -c Release -o /app/out
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /app/out .
+EXPOSE 8081
+ENTRYPOINT ["dotnet", "TaskQueue.Admin.dll"]

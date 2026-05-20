@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskqueue-scheduler
+  namespace: taskqueue
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: taskqueue-scheduler
+  template:
+    metadata:
+      labels:
+        app: taskqueue-scheduler
+    spec:
+      containers:
+        - name: scheduler
+          image: taskqueue-scheduler:latest
+          ports:
+            - containerPort: 9090
+          env:
+            - name: ConnectionStrings__Redis
+              valueFrom:
+                secretKeyRef:
+                  name: taskqueue-secrets
+                  key: redis-connection
+            - name: ConnectionStrings__Postgres
+              valueFrom:
+                secretKeyRef:
+                  name: taskqueue-secrets
+                  key: postgres-connection
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskqueue-scheduler
+  namespace: taskqueue
+spec:
+  selector:
+    app: taskqueue-scheduler
+  ports:
+    - port: 9090
+      targetPort: 9090
+  type: ClusterIP

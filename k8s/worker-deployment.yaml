@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskqueue-worker
+  namespace: taskqueue
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: taskqueue-worker
+  template:
+    metadata:
+      labels:
+        app: taskqueue-worker
+    spec:
+      containers:
+        - name: worker
+          image: taskqueue-worker:latest
+          env:
+            - name: ConnectionStrings__Redis
+              valueFrom:
+                secretKeyRef:
+                  name: taskqueue-secrets
+                  key: redis-connection
+            - name: ConnectionStrings__Postgres
+              valueFrom:
+                secretKeyRef:
+                  name: taskqueue-secrets
+                  key: postgres-connection
+            - name: Worker__Concurrency
+              value: "4"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"

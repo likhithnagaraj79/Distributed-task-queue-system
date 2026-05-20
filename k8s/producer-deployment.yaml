@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskqueue-producer
+  namespace: taskqueue
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: taskqueue-producer
+  template:
+    metadata:
+      labels:
+        app: taskqueue-producer
+    spec:
+      containers:
+        - name: producer
+          image: taskqueue-producer:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ConnectionStrings__Redis
+              valueFrom:
+                secretKeyRef:
+                  name: taskqueue-secrets
+                  key: redis-connection
+            - name: ConnectionStrings__Postgres
+              valueFrom:
+                secretKeyRef:
+                  name: taskqueue-secrets
+                  key: postgres-connection
+            - name: Grpc__SchedulerUrl
+              value: "http://taskqueue-scheduler:9090"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /healthz/ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskqueue-producer
+  namespace: taskqueue
+spec:
+  selector:
+    app: taskqueue-producer
+  ports:
+    - port: 80
+      targetPort: 8080
+  type: LoadBalancer

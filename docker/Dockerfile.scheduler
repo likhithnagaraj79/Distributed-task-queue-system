@@ -1,0 +1,15 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY TaskQueue.sln .
+COPY src/TaskQueue.Common/TaskQueue.Common.csproj src/TaskQueue.Common/
+COPY src/TaskQueue.Scheduler/TaskQueue.Scheduler.csproj src/TaskQueue.Scheduler/
+RUN dotnet restore src/TaskQueue.Scheduler/TaskQueue.Scheduler.csproj
+COPY src/TaskQueue.Common/ src/TaskQueue.Common/
+COPY src/TaskQueue.Scheduler/ src/TaskQueue.Scheduler/
+RUN dotnet publish src/TaskQueue.Scheduler -c Release -o /app/out
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /app/out .
+EXPOSE 9090
+ENTRYPOINT ["dotnet", "TaskQueue.Scheduler.dll"]

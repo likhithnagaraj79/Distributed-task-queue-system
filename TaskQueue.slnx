@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TaskQueue.Admin/TaskQueue.Admin.csproj" />
+    <Project Path="src/TaskQueue.Common/TaskQueue.Common.csproj" />
+    <Project Path="src/TaskQueue.Producer/TaskQueue.Producer.csproj" />
+    <Project Path="src/TaskQueue.Scheduler/TaskQueue.Scheduler.csproj" />
+    <Project Path="src/TaskQueue.Worker/TaskQueue.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TaskQueue.Integration.Tests/TaskQueue.Integration.Tests.csproj" />
+    <Project Path="tests/TaskQueue.Unit.Tests/TaskQueue.Unit.Tests.csproj" />
+  </Folder>
+</Solution>

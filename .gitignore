@@ -1,0 +1,29 @@
+# .NET build output
+**/bin/
+**/obj/
+*.user
+.vs/
+*.suo
+*.nupkg
+
+# EF migrations (generated — run `dotnet ef migrations add Initial` locally)
+# src/**/Migrations/
+
+# Secrets / environment
+**/appsettings.*.local.json
+*.env
+.env.*
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+
+# macOS
+.DS_Store
+Thumbs.db
+
+# Test results
+TestResults/
+coverage/
+*.trx
+*.cobertura.xml

@@ -1,0 +1,97 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: taskqueue
+      POSTGRES_USER: taskqueue
+      POSTGRES_PASSWORD: taskqueue_secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskqueue"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  producer:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.producer
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__Postgres: "Host=postgres;Database=taskqueue;Username=taskqueue;Password=taskqueue_secret"
+      ConnectionStrings__Redis: "redis:6379"
+      Grpc__SchedulerUrl: "http://scheduler:9090"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.scheduler
+    ports:
+      - "9090:9090"
+    environment:
+      ConnectionStrings__Postgres: "Host=postgres;Database=taskqueue;Username=taskqueue;Password=taskqueue_secret"
+      ConnectionStrings__Redis: "redis:6379"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    deploy:
+      replicas: 2
+    environment:
+      ConnectionStrings__Postgres: "Host=postgres;Database=taskqueue;Username=taskqueue;Password=taskqueue_secret"
+      ConnectionStrings__Redis: "redis:6379"
+      Worker__Concurrency: "4"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+
+  admin:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.admin
+    ports:
+      - "8081:8081"
+    environment:
+      ConnectionStrings__Postgres: "Host=postgres;Database=taskqueue;Username=taskqueue;Password=taskqueue_secret"
+      ConnectionStrings__Redis: "redis:6379"
+      Grpc__SchedulerUrl: "http://scheduler:9090"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - admin
+
+volumes:
+  postgres_data:
+  redis_data:
